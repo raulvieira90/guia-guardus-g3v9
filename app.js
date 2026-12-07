@@ -69,7 +69,7 @@ const SINAIS = [
   },
   {
     grupo: "Leituras e Rondas",
-    nome: "Botão Desconhecido / Rejeitado",
+    nome: "iButton Desconhecido / Rejeitado",
     passos: [
       { freq: NOTAS.La_8, ciclos: 255 * 8, led: false }
     ]
@@ -152,7 +152,7 @@ const SINAIS = [
   },
   {
     grupo: "Modo Aprender",
-    nome: "Botão Cadastrado no Modo Aprender",
+    nome: "iButton Cadastrado no Modo Aprender",
     passos: [
       { freq: 1174.66, ciclos: 160, led: true },
       { pausa: 2, led: false },
