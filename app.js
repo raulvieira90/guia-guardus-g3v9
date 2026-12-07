@@ -276,3 +276,99 @@ async function executarPassos(passos, idExecucao) {
 
     tempoAudio += duracaoSeg;
     atrasoMs += duracaoMs;
+  }
+
+  await esperar(atrasoMs);
+
+  if (idExecucao === execucaoAtual) {
+    led.classList.remove("aceso");
+  }
+}
+
+async function executarSinal(sinal) {
+  const idExecucao = ++execucaoAtual;
+  await garantirAudioCtx();
+  await executarPassos(sinal.passos, idExecucao);
+}
+
+async function descarregarLeitor() {
+  const idExecucao = ++execucaoAtual;
+  btnDescarregarLeitor.disabled = true;
+  barraPc.classList.remove("concluido");
+  barraPc.style.width = "0%";
+  pcStatus.textContent = "Conectando ao leitor...";
+
+  await garantirAudioCtx();
+  if (idExecucao !== execucaoAtual) return;
+
+  // 1 bip curto + LED (duração original)
+  pcStatus.textContent = "Bastão encostado no leitor (1 bip + LED)";
+  await executarPassos([{ freq: NOTAS.DoS_9, ciclos: 210, led: true }], idExecucao);
+  if (idExecucao !== execucaoAtual) return;
+
+  // Barra a encher
+  pcStatus.textContent = "Descarregando dados para o PC...";
+  const duracaoBarraMs = 1800;
+  const inicio = performance.now();
+
+  while (performance.now() - inicio < duracaoBarraMs) {
+    if (idExecucao !== execucaoAtual) return;
+    const progresso = Math.min(100, ((performance.now() - inicio) / duracaoBarraMs) * 100);
+    barraPc.style.width = `${progresso}%`;
+    await esperar(40);
+  }
+  barraPc.style.width = "100%";
+
+  // 3 bips curtos + LED (duração original)
+  pcStatus.textContent = "Finalizando descarga (3 bips + LED)";
+  await executarPassos([
+    { freq: NOTAS.DoS_9, ciclos: 210, led: true },
+    { pausa: 100, led: false },
+    { freq: NOTAS.DoS_9, ciclos: 210, led: true },
+    { pausa: 100, led: false },
+    { freq: NOTAS.DoS_9, ciclos: 210, led: true }
+  ], idExecucao);
+
+  // Mensagem final estendida na tela (sem alterar a duração dos bips)
+  if (idExecucao === execucaoAtual) {
+    barraPc.classList.add("concluido");
+    pcStatus.textContent = "Leitor descarregado com sucesso.";
+    await esperar(3500);
+  }
+
+  if (idExecucao === execucaoAtual) {
+    pcStatus.textContent = "Pronto.";
+    btnDescarregarLeitor.disabled = false;
+  }
+}
+
+function renderizarBotoes() {
+  const grupos = [...new Set(SINAIS.map((s) => s.grupo))];
+
+  grupos.forEach((nomeGrupo) => {
+    const secao = document.createElement("section");
+    secao.className = "grupo";
+
+    const titulo = document.createElement("h2");
+    titulo.textContent = nomeGrupo;
+    secao.appendChild(titulo);
+
+    const lista = document.createElement("div");
+    lista.className = "lista-botoes";
+
+    SINAIS.filter((s) => s.grupo === nomeGrupo).forEach((sinal) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-sinal";
+      btn.textContent = sinal.nome;
+      btn.addEventListener("click", () => executarSinal(sinal));
+      lista.appendChild(btn);
+    });
+
+    secao.appendChild(lista);
+    gruposContainer.appendChild(secao);
+  });
+}
+
+btnDescarregarLeitor.addEventListener("click", descarregarLeitor);
+renderizarBotoes();
