@@ -1,5 +1,8 @@
 const led = document.getElementById("led");
 const gruposContainer = document.getElementById("gruposBotoes");
+const btnSimularPc = document.getElementById("btnSimularPc");
+const pcStatus = document.getElementById("pcStatus");
+const barraPc = document.getElementById("barraPc");
 
 let audioCtx = null;
 let execucaoAtual = 0;
@@ -239,20 +242,22 @@ function agendarNota(inicioSeg, freq, duracaoSeg) {
   osc.stop(inicioSeg + duracaoSeg + 0.002);
 }
 
-async function executarSinal(sinal) {
-  const idExecucao = ++execucaoAtual;
+const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+async function garantirAudioCtx() {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   }
   if (audioCtx.state === "suspended") {
     await audioCtx.resume();
   }
+}
 
+async function executarPassos(passos, idExecucao) {
   let tempoAudio = audioCtx.currentTime + 0.015;
   let atrasoMs = 15;
 
-  for (const passo of sinal.passos) {
+  for (const passo of passos) {
     const duracaoMs = passo.freq
       ? (passo.ms ?? (passo.ciclos / passo.freq) * 1000)
       : (passo.pausa ?? 0);
@@ -273,11 +278,60 @@ async function executarSinal(sinal) {
     atrasoMs += duracaoMs;
   }
 
-  setTimeout(() => {
-    if (idExecucao === execucaoAtual) {
-      led.classList.remove("aceso");
-    }
-  }, atrasoMs);
+  await esperar(atrasoMs);
+
+  if (idExecucao === execucaoAtual) {
+    led.classList.remove("aceso");
+  }
+}
+
+async function executarSinal(sinal) {
+  const idExecucao = ++execucaoAtual;
+  await garantirAudioCtx();
+  await executarPassos(sinal.passos, idExecucao);
+}
+
+async function simularLeituraPc() {
+  const idExecucao = ++execucaoAtual;
+  btnSimularPc.disabled = true;
+  barraPc.style.width = "0%";
+  pcStatus.textContent = "Conectando ao leitor...";
+
+  await garantirAudioCtx();
+  if (idExecucao !== execucaoAtual) return;
+
+  // 1 bip curto + LED
+  pcStatus.textContent = "Bastão reconhecido (1 bip + LED)";
+  await executarPassos([{ freq: NOTAS.DoS_9, ciclos: 210, led: true }], idExecucao);
+  if (idExecucao !== execucaoAtual) return;
+
+  // Barra a encher
+  pcStatus.textContent = "Lendo dados no PC...";
+  const duracaoBarraMs = 1800;
+  const inicio = performance.now();
+
+  while (performance.now() - inicio < duracaoBarraMs) {
+    if (idExecucao !== execucaoAtual) return;
+    const progresso = Math.min(100, ((performance.now() - inicio) / duracaoBarraMs) * 100);
+    barraPc.style.width = `${progresso}%`;
+    await esperar(40);
+  }
+  barraPc.style.width = "100%";
+
+  // 3 bips curtos + LED
+  pcStatus.textContent = "Leitura concluída (3 bips + LED)";
+  await executarPassos([
+    { freq: NOTAS.DoS_9, ciclos: 210, led: true },
+    { pausa: 100, led: false },
+    { freq: NOTAS.DoS_9, ciclos: 210, led: true },
+    { pausa: 100, led: false },
+    { freq: NOTAS.DoS_9, ciclos: 210, led: true }
+  ], idExecucao);
+
+  if (idExecucao === execucaoAtual) {
+    pcStatus.textContent = "Pronto.";
+    btnSimularPc.disabled = false;
+  }
 }
 
 function renderizarBotoes() {
@@ -308,4 +362,5 @@ function renderizarBotoes() {
   });
 }
 
+btnSimularPc.addEventListener("click", simularLeituraPc);
 renderizarBotoes();
