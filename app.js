@@ -1,6 +1,6 @@
 const led = document.getElementById("led");
 const gruposContainer = document.getElementById("gruposBotoes");
-const btnSimularPc = document.getElementById("btnSimularPc");
+const btnDescarregarLeitor = document.getElementById("btnDescarregarLeitor");
 const pcStatus = document.getElementById("pcStatus");
 const barraPc = document.getElementById("barraPc");
 
@@ -76,7 +76,7 @@ const SINAIS = [
   },
   {
     grupo: "Leituras e Rondas",
-    nome: "Início de Ronda",
+    nome: "Chamando para ronda",
     passos: [
       { freq: NOTAS.Do_8, ciclos: 130, led: true },
       { pausa: 2, led: false },
@@ -276,91 +276,3 @@ async function executarPassos(passos, idExecucao) {
 
     tempoAudio += duracaoSeg;
     atrasoMs += duracaoMs;
-  }
-
-  await esperar(atrasoMs);
-
-  if (idExecucao === execucaoAtual) {
-    led.classList.remove("aceso");
-  }
-}
-
-async function executarSinal(sinal) {
-  const idExecucao = ++execucaoAtual;
-  await garantirAudioCtx();
-  await executarPassos(sinal.passos, idExecucao);
-}
-
-async function simularLeituraPc() {
-  const idExecucao = ++execucaoAtual;
-  btnSimularPc.disabled = true;
-  barraPc.style.width = "0%";
-  pcStatus.textContent = "Conectando ao leitor...";
-
-  await garantirAudioCtx();
-  if (idExecucao !== execucaoAtual) return;
-
-  // 1 bip curto + LED
-  pcStatus.textContent = "Bastão reconhecido (1 bip + LED)";
-  await executarPassos([{ freq: NOTAS.DoS_9, ciclos: 210, led: true }], idExecucao);
-  if (idExecucao !== execucaoAtual) return;
-
-  // Barra a encher
-  pcStatus.textContent = "Lendo dados no PC...";
-  const duracaoBarraMs = 1800;
-  const inicio = performance.now();
-
-  while (performance.now() - inicio < duracaoBarraMs) {
-    if (idExecucao !== execucaoAtual) return;
-    const progresso = Math.min(100, ((performance.now() - inicio) / duracaoBarraMs) * 100);
-    barraPc.style.width = `${progresso}%`;
-    await esperar(40);
-  }
-  barraPc.style.width = "100%";
-
-  // 3 bips curtos + LED
-  pcStatus.textContent = "Leitura concluída (3 bips + LED)";
-  await executarPassos([
-    { freq: NOTAS.DoS_9, ciclos: 210, led: true },
-    { pausa: 100, led: false },
-    { freq: NOTAS.DoS_9, ciclos: 210, led: true },
-    { pausa: 100, led: false },
-    { freq: NOTAS.DoS_9, ciclos: 210, led: true }
-  ], idExecucao);
-
-  if (idExecucao === execucaoAtual) {
-    pcStatus.textContent = "Pronto.";
-    btnSimularPc.disabled = false;
-  }
-}
-
-function renderizarBotoes() {
-  const grupos = [...new Set(SINAIS.map((s) => s.grupo))];
-
-  grupos.forEach((nomeGrupo) => {
-    const secao = document.createElement("section");
-    secao.className = "grupo";
-
-    const titulo = document.createElement("h2");
-    titulo.textContent = nomeGrupo;
-    secao.appendChild(titulo);
-
-    const lista = document.createElement("div");
-    lista.className = "lista-botoes";
-
-    SINAIS.filter((s) => s.grupo === nomeGrupo).forEach((sinal) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn-sinal";
-      btn.textContent = sinal.nome;
-      btn.addEventListener("click", () => executarSinal(sinal));
-      lista.appendChild(btn);
-    });
-
-    secao.appendChild(lista);
-    gruposContainer.appendChild(secao);
-  });
-}
-
-btnSimularPc.addEventListener("click", simularLeituraPc);
-renderizarBotoes();
