@@ -33,7 +33,7 @@ const SINAIS = [
   },
   {
     grupo: "Inicialização e PC",
-    nome: "Inicialização / Fim PC (3 bips curtos)",
+    nome: "Inicialização (3 bips curtos)",
     passos: [
       { freq: NOTAS.DoS_9, ciclos: 210, led: true },
       { pausa: 100, led: false },
