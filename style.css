@@ -62,10 +62,11 @@ body {
   background: #181c22;
   border: 1px solid #262c36;
   border-radius: 12px;
-  padding: 24px 16px;
+  padding: 20px 16px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
+  gap: 18px;
 }
 
 .bastao-box {
@@ -108,6 +109,71 @@ body {
 
 .led.aceso {
   opacity: 1;
+}
+
+.pc-leitura-box {
+  width: 100%;
+  background: #12161c;
+  border: 1px solid #2a3240;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #93c5fd;
+}
+
+.btn-pc {
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid #3b82f6;
+  border-radius: 7px;
+  background: #1d4ed8;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-pc:hover {
+  background: #2563eb;
+}
+
+.btn-pc:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pc-status {
+  font-size: 0.84rem;
+  color: #cbd5e1;
+  min-height: 1.1em;
+}
+
+.barra-trilha {
+  width: 100%;
+  height: 10px;
+  background: #1e242e;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid #2c3543;
+}
+
+.barra-progresso {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #38bdf8);
+  border-radius: 999px;
+  transition: width 0.06s linear;
 }
 
 .grupos {
@@ -172,6 +238,7 @@ body {
   .painel-bastao {
     top: 8px;
     padding: 12px;
+    gap: 10px;
   }
 
   .bastao-box {
