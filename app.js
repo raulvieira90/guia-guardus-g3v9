@@ -44,7 +44,7 @@ const SINAIS = [
   },
   {
     grupo: "Inicialização e PC",
-    nome: "Programação Concluída no PC",
+    nome: "Programação Concluída no PROGuard",
     passos: [
       { freq: NOTAS.Sol_8, ciclos: 90, led: true },
       { pausa: 100, led: false },
@@ -168,7 +168,7 @@ const SINAIS = [
   },
   {
     grupo: "Alertas e Erros",
-    nome: "Bateria Fraca",
+    nome: "Pilha Fraca",
     passos: [
       { freq: NOTAS.Fa_7, ciclos: 54, led: false },
       { pausa: 70, led: false },
