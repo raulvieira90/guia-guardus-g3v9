@@ -33,7 +33,7 @@ const SINAIS = [
   },
   {
     grupo: "Inicialização e PC",
-    nome: "Inicialização (3 bips curtos)",
+    nome: "Inicialização / Fim PC (3 bips curtos)",
     passos: [
       { freq: NOTAS.DoS_9, ciclos: 210, led: true },
       { pausa: 100, led: false },
@@ -44,7 +44,7 @@ const SINAIS = [
   },
   {
     grupo: "Inicialização e PC",
-    nome: "Programação Concluída no PROGuard",
+    nome: "Programação Concluída no PC",
     passos: [
       { freq: NOTAS.Sol_8, ciclos: 90, led: true },
       { pausa: 100, led: false },
@@ -168,7 +168,7 @@ const SINAIS = [
   },
   {
     grupo: "Alertas e Erros",
-    nome: "Pilha Fraca",
+    nome: "Bateria Fraca",
     passos: [
       { freq: NOTAS.Fa_7, ciclos: 54, led: false },
       { pausa: 70, led: false },
@@ -244,6 +244,12 @@ function agendarNota(inicioSeg, freq, duracaoSeg) {
 
 const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function limparEstadoBotoes() {
+  document.querySelectorAll(".btn-sinal.tocando").forEach((b) => {
+    b.classList.remove("tocando");
+  });
+}
+
 async function garantirAudioCtx() {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -285,14 +291,22 @@ async function executarPassos(passos, idExecucao) {
   }
 }
 
-async function executarSinal(sinal) {
+async function executarSinal(sinal, btnElemento) {
   const idExecucao = ++execucaoAtual;
+  limparEstadoBotoes();
+  btnElemento.classList.add("tocando");
+
   await garantirAudioCtx();
   await executarPassos(sinal.passos, idExecucao);
+
+  if (idExecucao === execucaoAtual) {
+    btnElemento.classList.remove("tocando");
+  }
 }
 
 async function descarregarLeitor() {
   const idExecucao = ++execucaoAtual;
+  limparEstadoBotoes();
   btnDescarregarLeitor.disabled = true;
   barraPc.classList.remove("concluido");
   barraPc.style.width = "0%";
@@ -301,7 +315,7 @@ async function descarregarLeitor() {
   await garantirAudioCtx();
   if (idExecucao !== execucaoAtual) return;
 
-  // 1 bip curto + LED (duração original)
+  // 1 bip curto + LED
   pcStatus.textContent = "Bastão encostado no leitor (1 bip + LED)";
   await executarPassos([{ freq: NOTAS.DoS_9, ciclos: 210, led: true }], idExecucao);
   if (idExecucao !== execucaoAtual) return;
@@ -319,11 +333,69 @@ async function descarregarLeitor() {
   }
   barraPc.style.width = "100%";
 
-  // 3 bips curtos + LED (duração original)
+  // 3 bips curtos + LED
   pcStatus.textContent = "Finalizando descarga (3 bips + LED)";
   await executarPassos([
     { freq: NOTAS.DoS_9, ciclos: 210, led: true },
     { pausa: 100, led: false },
+    { freq: NOTAS.DoS_9, ciclos: 210, led: true },
+    { pausa: 100, led: false },
+    { freq: NOTAS.DoS_9, ciclos: 210, led: true }
+  ], idExecucao);
+
+  if (idExecucao === execucaoAtual) {
+    barraPc.classList.add("concluido");
+    pcStatus.textContent = "Leitor descarregado com sucesso.";
+    await esperar(3500);
+  }
+
+  if (idExecucao === execucaoAtual) {
+    pcStatus.textContent = "Pronto.";
+    btnDescarregarLeitor.disabled = false;
+  }
+}
+
+function renderizarBotoes() {
+  const grupos = [...new Set(SINAIS.map((s) => s.grupo))];
+
+  grupos.forEach((nomeGrupo) => {
+    const secao = document.createElement("section");
+    secao.className = "grupo";
+
+    const titulo = document.createElement("h2");
+    titulo.textContent = nomeGrupo;
+    secao.appendChild(titulo);
+
+    const lista = document.createElement("div");
+    lista.className = "lista-botoes";
+
+    SINAIS.filter((s) => s.grupo === nomeGrupo).forEach((sinal) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-sinal";
+
+      const icone = document.createElement("span");
+      icone.className = "icone-play";
+      icone.setAttribute("aria-hidden", "true");
+      icone.textContent = "▶";
+
+      const texto = document.createElement("span");
+      texto.textContent = sinal.nome;
+
+      btn.appendChild(icone);
+      btn.appendChild(texto);
+      btn.addEventListener("click", () => executarSinal(sinal, btn));
+      lista.appendChild(btn);
+    });
+
+    secao.appendChild(lista);
+    gruposContainer.appendChild(secao);
+  });
+}
+
+btnDescarregarLeitor.addEventListener("click", descarregarLeitor);
+renderizarBotoes();
+{ pausa: 100, led: false },
     { freq: NOTAS.DoS_9, ciclos: 210, led: true },
     { pausa: 100, led: false },
     { freq: NOTAS.DoS_9, ciclos: 210, led: true }
